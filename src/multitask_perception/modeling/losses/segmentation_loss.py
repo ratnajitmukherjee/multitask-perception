@@ -46,6 +46,14 @@ class SegmentationLoss(nn.Module):
         if isinstance(target, list):
             target = torch.stack(target)
         target = target.to(ref.device)
+
+        # CrossEntropyLoss(ignore_index=...) yields NaN when every pixel is
+        # ignored (mean over zero valid elements). Treat that degenerate batch
+        # as a differentiable zero anchored to the logits; genuine numerical
+        # NaNs from diverging training still propagate loudly.
+        if self.loss_type != "bce" and not (target != self.ignore_idx).any():
+            return (ref * 0.0).sum()
+
         if isinstance(inputs, tuple):
             tuple_len = len(inputs)
             assert tuple_len == 2
@@ -55,8 +63,8 @@ class SegmentationLoss(nn.Module):
                     target = self.convert_to_one_hot(target)
                 loss_ = self.loss_fn(inputs[i], target)
                 loss += loss_
+            return loss
         else:
             if target.dim() == 3 and self.loss_type == "bce":
                 target = self.convert_to_one_hot(target)
             return self.loss_fn(inputs, target)
-        return loss
