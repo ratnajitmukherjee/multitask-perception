@@ -8,7 +8,8 @@
 
 ## Project
 - [project_overview.md](project_overview.md) — Unified multitask perception: detection + segmentation + depth with shared backbone
-- [project_status.md](project_status.md) — Phase 2 COMPLETE, config migration done, SSD removed, wiki published (updated 2026-04-14)
+- [project_status.md](project_status.md) — Wave 0 DONE 2026-07-03 (`27a0fc5`): C2-C5 backbones, device-agnostic, detection wiring; Wave 1 (seg heads) next
+- [project_segmentation_heads_plan.md](project_segmentation_heads_plan.md) — Approved seg-heads plan + wave tracker; branch feature/segmentation-heads
 - [config_migration_task.md](config_migration_task.md) — Config migration COMPLETED 2026-04-14. Historical reference for key mappings and design decisions.
 
 ## Reference

@@ -1,10 +1,10 @@
 ---
 name: Project Status and Phase Tracking
-description: Current development phase, what is complete, what is in progress, and what is next — updated 2026-04-17
+description: Current development phase, what is complete, what is in progress, and what is next — updated 2026-07-03
 type: project
 ---
 
-**Last updated:** 2026-04-17
+**Last updated:** 2026-07-03
 
 **Phase 1: Infrastructure Setup — COMPLETE**
 - Project structure, core model architecture (MultitaskPerceptionModel)
@@ -14,28 +14,29 @@ type: project
 
 **Phase 2: Migration from Old Codebase — COMPLETE**
 - Detection heads (NanoDet, CenterNet) ported and config-migrated
-- Segmentation heads (DeepLabV3, ESPNetV2, SegFormer) ported (placeholders)
 - Solver, losses, layers modules ported
-- **Config schema migration DONE (Option A — forward)**: 58 files changed, 32 YAML configs verified
-- **SSD dead code removed**: 3 YAML configs, box_utils.py, SSDTargetTransform, transform_SSD, MODEL.PRIORS
-- Commit: `97fc8cf` on 2026-04-14
+- **Config schema migration DONE (Option A — forward)**: commit `97fc8cf` on 2026-04-14
+- **SSD dead code removed** in same commit
 - GitHub Wiki published (7 pages), CLAUDE.md added, Obsidian vault updated
 
-**Why:** Config schema was the #1 blocker. Now unified on NEW schema (TASK.ENABLED, MODEL.HEADS.*, DATALOADER.*, SOLVER.OPTIMIZER/BASE_LR/LR_SCHEDULER). No old schema references remain.
+**Segmentation Heads Execution (branch `feature/segmentation-heads`) — IN PROGRESS**
+See [project_segmentation_heads_plan.md](project_segmentation_heads_plan.md) for the full plan + wave tracker.
+- **Wave 0 (Foundation) — DONE 2026-07-03, commit `27a0fc5`:**
+  - HarDNet68/85 + VoVNet27-slim/39 rewritten paper-faithful; all 6 backbones emit C2–C5 at strides (4,8,16,32); MobileNetV3 d-li14-compatible with ImageNet pretrained loading
+  - Device-agnostic: zero `.cuda()` calls left in runtime code; Container.get() added
+  - Detection wiring: CenterNet on C5, stride-derived targets, ONNX stubs raise; NanoDet PAN selects C3–C5 by stride
+  - Seg head sub-configs (deeplabv3/segformer/espnetv2) merged in train/test/infer
+  - 29 YAML configs on 4-tuple OUT_CHANNELS (3 invalid-backbone configs deleted, mobilenet_v2 → v3_large)
+  - Verified: 12/12 backbone matrix, 29/29 configs, CenterNet+NanoDet eval/train smoke pass
+- **Wave 1 (real seg heads) — NEXT**, then Wave 2 (smoke harness), Wave 3 (pytest), Wave 4 (QA)
 
-**How to apply:** Migration is done. Next work should focus on Phase 2.5 prerequisites then Phase 3.
-
-**Phase 2.5: Pre-Training Prerequisites — NEXT**
-1. Pretrained backbone weights (HIGH) — currently random init only
-2. Device-agnostic fixes (MEDIUM) — replace hard .cuda() calls
-3. Smoke test — forward pass a dummy batch end-to-end
+**Phase 2.5 (old pre-training prerequisites) — absorbed by Wave 0/2:** device-agnostic DONE; MobileNetV3 pretrained DONE (HarDNet URLs known, loading deferred — state_dict kept compatible); smoke test = Wave 2.
 
 **Remaining known issues:**
-1. Pretrained backbone weights not implemented (random init only)
-2. Hard `.cuda()` calls in CenterNet/NanoDet losses (not device-agnostic)
-3. Undefined `CenternetHelper` ONNX references in CenterNet decode
-4. Segmentation heads are placeholder stubs
-5. Depth head not implemented
+1. HarDNet/VoVNet pretrained weight loading deferred (MobileNetV3 done; HarDNet official URLs: ping-chao.com, state_dict-compatible)
+2. Segmentation heads are placeholder stubs (Wave 1)
+3. Depth head not implemented (Phase 5)
+4. engine/trainer.py + engine/inference.py broken: wrong model arity, import nonexistent `data.datasets`; trainer double-counts CenterNet loss; MODEL.LOSS_WEIGHTS never applied (flagged for Phase 2.6/3 — smoke harness bypasses engine)
 
 **Pending phases:**
 - Phase 3: Dataset preparation (KITTI, nuScenes, BDD100K loaders + pseudo-labeling)
