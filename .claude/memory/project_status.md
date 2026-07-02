@@ -34,7 +34,7 @@ See [project_segmentation_heads_plan.md](project_segmentation_heads_plan.md) for
   - SegmentationLoss: all-ignored batches → differentiable zero via explicit valid-pixel check; genuine NaNs still propagate
   - Verified: 54/54 head×backbone-tuple×size matrix, seg-only train+eval + multitask eval via build_model
 - **Wave 2 (smoke harness) — NEXT**, then Wave 3 (pytest), Wave 4 (QA)
-  - Wave 2 notes: SegFormer has no YAML config yet; train-mode BN needs batch ≥2
+  - Wave 2 notes: train-mode BN needs batch ≥2 (ASPP image-pool). SegFormer YAMLs added 2026-07-03: configs/segmentation/segformer/ (hardnet68/vovnet39 × 512/768, cocoseg)
 
 **Phase 2.5 (old pre-training prerequisites) — absorbed by Wave 0/2:** device-agnostic DONE; MobileNetV3 pretrained DONE (HarDNet URLs known, loading deferred — state_dict kept compatible); smoke test = Wave 2.
 
