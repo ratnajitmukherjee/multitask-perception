@@ -22,7 +22,7 @@ metadata:
 **Wave tracker (update after every wave):**
 - [x] Step 0: plan persisted to Obsidian + memory (2026-07-02)
 - [x] Wave 0: foundation — DONE 2026-07-03, commit `27a0fc5` on `feature/segmentation-heads`. 12/12 backbone matrix PASS, 29/29 configs load, CenterNet+NanoDet eval/train smoke PASS. Research confirmed all plan params vs official repos. Bonus fix: empty `centernet/__init__.py`+`nanodet/__init__.py` broke detection dispatcher. HarDNet pretrained URLs known (ping-chao.com), state_dict-compatible, loading deferred.
-- [ ] Wave 1: DeepLabV3+, SegFormer, ESPNetV2 heads
+- [x] Wave 1: DeepLabV3+, SegFormer, ESPNetV2 heads — DONE 2026-07-03, commit `a2b8251`. One .py file per head (Director decision: decode heads only, no folders). Classes: DeepLabV3Head/SegFormerHead/ESPNetV2Head. 54/54 verification matrix. SegmentationLoss: all-ignored batches → differentiable zero via explicit valid-pixel check (NOT a broad isfinite guard — genuine NaNs must propagate). Wave 2 notes: SegFormer lacks a YAML config; train-mode BN requires batch ≥2 (ASPP image-pool).
 - [ ] Wave 2: scripts/smoke_test.py + full matrix pass
 - [ ] Wave 3: tests/ suite (none exists today) + green run
 - [ ] Wave 4: QA (black/isort/flake8/mypy) + re-verify

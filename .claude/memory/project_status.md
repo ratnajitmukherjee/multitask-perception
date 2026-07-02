@@ -28,7 +28,13 @@ See [project_segmentation_heads_plan.md](project_segmentation_heads_plan.md) for
   - Seg head sub-configs (deeplabv3/segformer/espnetv2) merged in train/test/infer
   - 29 YAML configs on 4-tuple OUT_CHANNELS (3 invalid-backbone configs deleted, mobilenet_v2 → v3_large)
   - Verified: 12/12 backbone matrix, 29/29 configs, CenterNet+NanoDet eval/train smoke pass
-- **Wave 1 (real seg heads) — NEXT**, then Wave 2 (smoke harness), Wave 3 (pytest), Wave 4 (QA)
+- **Wave 1 (real seg heads) — DONE 2026-07-03, commit `a2b8251`:**
+  - DeepLabV3Head (VainF-faithful ASPP+decoder), SegFormerHead (all-MLP decode as 1×1 convs), ESPNetV2Head (EdgeNets cascade reusing in-repo EfficientPyrPool/EfficientPWConv)
+  - One .py file per head (decode heads only — folders reserved for heads with predictor/loss/postprocess machinery)
+  - SegmentationLoss: all-ignored batches → differentiable zero via explicit valid-pixel check; genuine NaNs still propagate
+  - Verified: 54/54 head×backbone-tuple×size matrix, seg-only train+eval + multitask eval via build_model
+- **Wave 2 (smoke harness) — NEXT**, then Wave 3 (pytest), Wave 4 (QA)
+  - Wave 2 notes: SegFormer has no YAML config yet; train-mode BN needs batch ≥2
 
 **Phase 2.5 (old pre-training prerequisites) — absorbed by Wave 0/2:** device-agnostic DONE; MobileNetV3 pretrained DONE (HarDNet URLs known, loading deferred — state_dict kept compatible); smoke test = Wave 2.
 
