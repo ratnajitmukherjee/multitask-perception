@@ -7,11 +7,8 @@ MODEL:
       NAME: "NanoDet"
       LOSS_WEIGHTS: { "seg": 10, "aux": 2.5 }
   BACKBONE:
-    NAME: "mobilenet_v2"
-    OUT_CHANNELS: (32, 96, 1280)
-    FEATURE_MAPS: (64, 32, 16)
-    FEATURE_INDICES: (2, 3, 4)
-    EXTRA: True
+    NAME: "mobilenet_v3_large"
+    OUT_CHANNELS: (24, 40, 112, 960)
 INPUT:
   IMAGE_SIZE: 512
 DATASETS:

@@ -9,10 +9,7 @@ MODEL:
       LOSS_WEIGHTS: { "seg": 10 } # ESPNetv2 does not have aux loss
   BACKBONE:
     NAME: "HarDNet68"
-    OUT_CHANNELS: (320, 640, 1024, 512, 512)
-    FEATURE_MAPS: (64, 32, 16, 8, 4)
-    FEATURE_INDICES: (1, 2, 3, 4, 5)
-    EXTRA: True
+    OUT_CHANNELS: (128, 320, 640, 1024)
 INPUT:
   IMAGE_SIZE: 512
 DATASETS:

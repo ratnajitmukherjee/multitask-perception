@@ -15,13 +15,12 @@ from multitask_perception.modeling.heads.detection.centernet.utils import (
     _tranpose_and_gather_feat_onnx,
 )
 from multitask_perception.structures.container import Container
-# TODO: onnx_support not ported — from modular_training_framework.onnx_support import CenternetHelper
-# TODO: onnx_support not ported — from modular_training_framework.onnx_support import CenternetHelperOperations
 
 
 def _nms_onnx(heat, kernel=3):
-    return CenternetHelper()(
-        heat, heat, CenternetHelperOperations.CENTERNET_NMS.value, kernel
+    raise NotImplementedError(
+        "CenterNet ONNX NMS is not supported: the CenternetHelper TensorRT "
+        "operators were never ported to this repo."
     )
 
 
@@ -92,19 +91,11 @@ def _bottom_aggregate(heat):
 
 
 def _h_aggregate(heat, aggr_weight=0.1):
-    return (
-        aggr_weight * _left_aggregate(heat)
-        + aggr_weight * _right_aggregate(heat)
-        + heat
-    )
+    return aggr_weight * _left_aggregate(heat) + aggr_weight * _right_aggregate(heat) + heat
 
 
 def _v_aggregate(heat, aggr_weight=0.1):
-    return (
-        aggr_weight * _top_aggregate(heat)
-        + aggr_weight * _bottom_aggregate(heat)
-        + heat
-    )
+    return aggr_weight * _top_aggregate(heat) + aggr_weight * _bottom_aggregate(heat) + heat
 
 
 def _topk_channel(scores, K=40):
@@ -120,16 +111,10 @@ def _topk_channel(scores, K=40):
 
 
 def _topk_onnx(scores, K=40):
-    result = CenternetHelper()(scores, scores, CenternetHelperOperations.TOPK.value, K)
-    # Cannot return multiple tensors from tensorrt so it is best to concatenate them
-    # Parse results
-    topk_score = result[0:1, :]
-    topk_inds = result[1:2, :]
-    topk_clses = result[2:3, :]
-    topk_ys = result[3:4, :]
-    topk_xs = result[4:5, :]
-
-    return topk_score, topk_inds, topk_clses, topk_ys, topk_xs
+    raise NotImplementedError(
+        "CenterNet ONNX top-K is not supported: the CenternetHelper TensorRT "
+        "operators were never ported to this repo."
+    )
 
 
 def _topk(scores, K=40):
@@ -150,9 +135,7 @@ def _topk(scores, K=40):
     return topk_score, topk_inds, topk_clses, topk_ys, topk_xs
 
 
-def centernet_decode(
-    heat, wh, image_size, onxx_export=False, reg=None, cat_spec_wh=False, K=100
-):
+def centernet_decode(heat, wh, image_size, onxx_export=False, reg=None, cat_spec_wh=False, K=100):
     if onxx_export:
         batch = int(heat.size(0))
         cat = int(heat.size(1))

@@ -6,6 +6,8 @@ from multitask_perception.modeling.heads.detection.centernet.utils import (
 )
 from multitask_perception.modeling.heads.detection.centernet.utils import gaussian2D
 from multitask_perception.modeling.heads.detection.centernet.utils import gaussian_radius
+
+
 class NanoDetTargetTransform:
     def __init__(
         self,
@@ -21,14 +23,12 @@ class CenterNetHeadTransform:
         self.max_objs = 128
         self.num_classes = cfg.MODEL.HEADS.DETECTION.NUM_CLASSES
 
-        self.output_h = (
-            np.power(2, cfg.MODEL.HEADS.DETECTION.NUM_DECONV_LAYERS)
-            * cfg.MODEL.HEADS.DETECTION.BACKBONE_FEATURE
-        )
-        self.output_w = (
-            np.power(2, cfg.MODEL.HEADS.DETECTION.NUM_DECONV_LAYERS)
-            * cfg.MODEL.HEADS.DETECTION.BACKBONE_FEATURE
-        )
+        # CenterNet predicts at stride 4 (C5 -> 3 stride-2 deconvs = x8, applied
+        # to a stride-32 feature map), so the target heatmap size is
+        # IMAGE_SIZE / 4.
+        output_size = cfg.INPUT.IMAGE_SIZE // 4
+        self.output_h = output_size
+        self.output_w = output_size
 
     def __call__(self, gt_boxes, gt_labels):
         num_objs = min(len(gt_labels), self.max_objs)
@@ -36,16 +36,10 @@ class CenterNetHeadTransform:
         self.reg = np.zeros((self.max_objs, 2), dtype=np.float32)
         self.ind = np.zeros(self.max_objs, dtype=np.int64)
         self.reg_mask = np.zeros(self.max_objs, dtype=np.uint8)
-        self.cat_spec_wh = np.zeros(
-            (self.max_objs, self.num_classes * 2), dtype=np.float32
-        )
-        self.cat_spec_mask = np.zeros(
-            (self.max_objs, self.num_classes * 2), dtype=np.uint8
-        )
+        self.cat_spec_wh = np.zeros((self.max_objs, self.num_classes * 2), dtype=np.float32)
+        self.cat_spec_mask = np.zeros((self.max_objs, self.num_classes * 2), dtype=np.uint8)
         self.draw_gaussian = draw_umich_gaussian
-        self.hm = np.zeros(
-            (self.num_classes, self.output_h, self.output_w), dtype=np.float32
-        )
+        self.hm = np.zeros((self.num_classes, self.output_h, self.output_w), dtype=np.float32)
 
         for k in range(num_objs):
             bbox = gt_boxes[k]
@@ -55,9 +49,7 @@ class CenterNetHeadTransform:
             if h > 0 and w > 0:
                 radius = gaussian_radius((np.math.ceil(h), np.math.ceil(w)))
                 radius = max(0, int(radius))
-                ct = np.array(
-                    [(bbox[0] + bbox[2]) / 2, (bbox[1] + bbox[3]) / 2], dtype=np.float32
-                )
+                ct = np.array([(bbox[0] + bbox[2]) / 2, (bbox[1] + bbox[3]) / 2], dtype=np.float32)
                 ct_int = ct.astype(np.int32)
                 out = self.draw_gaussian(self.hm[cls_id], ct_int, radius)
                 self.wh[k] = 1.0 * w, 1.0 * h

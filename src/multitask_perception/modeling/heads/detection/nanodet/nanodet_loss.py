@@ -74,9 +74,7 @@ class NanoDetLoss(nn.Module):
             else anchor_base_sizes
         )
         self.anchor_generators = []
-        octave_scales = np.array(
-            [2 ** (i / scales_per_octave) for i in range(scales_per_octave)]
-        )
+        octave_scales = np.array([2 ** (i / scales_per_octave) for i in range(scales_per_octave)])
         anchor_scales = octave_scales * octave_base_scale
         for anchor_base in self.anchor_base_sizes:
             self.anchor_generators.append(
@@ -103,26 +101,20 @@ class NanoDetLoss(nn.Module):
 
         # FG cat_id: [0, num_classes -1], BG cat_id: num_classes
         bg_class_ind = self.num_classes
-        pos_inds = torch.nonzero(
-            (labels >= 0) & (labels < bg_class_ind), as_tuple=False
-        ).squeeze(1)
+        pos_inds = torch.nonzero((labels >= 0) & (labels < bg_class_ind), as_tuple=False).squeeze(1)
 
         score = label_weights.new_zeros(labels.shape)
 
         if len(pos_inds) > 0:
             pos_bbox_targets = bbox_targets[pos_inds]
-            pos_bbox_pred = bbox_pred[
-                pos_inds
-            ]  # (n, 4 * (reg_max + 1))  ！！！！！NAN？？？？？？
+            pos_bbox_pred = bbox_pred[pos_inds]  # (n, 4 * (reg_max + 1))  ！！！！！NAN？？？？？？
             pos_anchors = anchors[pos_inds]
             pos_anchor_centers = anchor_center(pos_anchors) / stride
 
             weight_targets = cls_score.detach().sigmoid()
             weight_targets = weight_targets.max(dim=1)[0][pos_inds]
             pos_bbox_pred_corners = self.distribution_project(pos_bbox_pred)
-            pos_decode_bbox_pred = distance2bbox(
-                pos_anchor_centers, pos_bbox_pred_corners
-            )
+            pos_decode_bbox_pred = distance2bbox(pos_anchor_centers, pos_bbox_pred_corners)
             pos_decode_bbox_targets = pos_bbox_targets / stride
             score[pos_inds] = bbox_overlaps(
                 pos_decode_bbox_pred.detach(), pos_decode_bbox_targets, is_aligned=True
@@ -150,9 +142,7 @@ class NanoDetLoss(nn.Module):
         else:
             loss_bbox = bbox_pred.sum() * 0
             loss_dfl = bbox_pred.sum() * 0
-            weight_targets = (
-                torch.tensor(0).cuda() if torch.cuda.is_available() else torch.tensor(0)
-            )
+            weight_targets = bbox_pred.new_tensor(0.0)
 
         # qfl loss
         loss_qfl = self.loss_qfl(
@@ -168,9 +158,7 @@ class NanoDetLoss(nn.Module):
         cls_scores, bbox_preds = preds
 
         input_height, input_width = self.img_size
-        img_shapes = [
-            [input_height, input_width] for i in range(cls_scores[0].shape[0])
-        ]
+        img_shapes = [[input_height, input_width] for i in range(cls_scores[0].shape[0])]
         gt_bboxes_ignore = None
 
         featmap_sizes = [featmap.size()[-2:] for featmap in cls_scores]
@@ -204,11 +192,9 @@ class NanoDetLoss(nn.Module):
             num_total_neg,
         ) = cls_reg_targets
 
-        num_total_samples = (
-            reduce_mean(torch.tensor(num_total_pos).cuda()).item()
-            if torch.cuda.is_available()
-            else reduce_mean(torch.tensor(num_total_pos)).item()
-        )
+        num_total_samples = reduce_mean(
+            torch.tensor(num_total_pos, device=device, dtype=torch.float32)
+        ).item()
         num_total_samples = max(num_total_samples, 1.0)
 
         losses_qfl, losses_bbox, losses_dfl, avg_factor = multi_apply(
@@ -226,9 +212,12 @@ class NanoDetLoss(nn.Module):
         avg_factor = sum(avg_factor)
         avg_factor = reduce_mean(avg_factor).item()
         if avg_factor <= 0:
-            loss_qfl = torch.tensor(0, dtype=torch.float32, requires_grad=True).cuda()
-            loss_bbox = torch.tensor(0, dtype=torch.float32, requires_grad=True).cuda()
-            loss_dfl = torch.tensor(0, dtype=torch.float32, requires_grad=True).cuda()
+            # Keep the autograd graph alive (and stay on the input device) by
+            # zeroing a real prediction tensor instead of allocating a fresh
+            # cuda scalar.
+            loss_qfl = cls_scores[0].sum() * 0
+            loss_bbox = bbox_preds[0].sum() * 0
+            loss_dfl = bbox_preds[0].sum() * 0
         else:
             losses_bbox = list(map(lambda x: x / avg_factor, losses_bbox))
             losses_dfl = list(map(lambda x: x / avg_factor, losses_dfl))
@@ -378,9 +367,7 @@ class NanoDetLoss(nn.Module):
         # if num_gts > 0:
         #     gt_labels += 1
 
-        inside_flags = anchor_inside_flags(
-            flat_anchors, valid_flags, img_shape, allowed_border=-1
-        )
+        inside_flags = anchor_inside_flags(flat_anchors, valid_flags, img_shape, allowed_border=-1)
         if not inside_flags.any():
             return (None,) * 7
         # assign gt and sample anchors
@@ -400,9 +387,7 @@ class NanoDetLoss(nn.Module):
         num_valid_anchors = anchors.shape[0]
         bbox_targets = torch.zeros_like(anchors)
         bbox_weights = torch.zeros_like(anchors)
-        labels = anchors.new_full(
-            (num_valid_anchors,), self.num_classes, dtype=torch.long
-        )
+        labels = anchors.new_full((num_valid_anchors,), self.num_classes, dtype=torch.long)
         label_weights = anchors.new_zeros(num_valid_anchors, dtype=torch.float)
 
         pos_inds = sampling_result.pos_inds
@@ -429,9 +414,7 @@ class NanoDetLoss(nn.Module):
         if unmap_outputs:
             num_total_anchors = flat_anchors.size(0)
             anchors = unmap(anchors, num_total_anchors, inside_flags)
-            labels = unmap(
-                labels, num_total_anchors, inside_flags, fill=self.num_classes
-            )
+            labels = unmap(labels, num_total_anchors, inside_flags, fill=self.num_classes)
             label_weights = unmap(label_weights, num_total_anchors, inside_flags)
             bbox_targets = unmap(bbox_targets, num_total_anchors, inside_flags)
             bbox_weights = unmap(bbox_weights, num_total_anchors, inside_flags)

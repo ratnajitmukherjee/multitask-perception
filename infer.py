@@ -11,7 +11,7 @@ import torch
 import yaml
 from PIL import Image
 
-from multitask_perception.config import get_cfg_defaults, sub_cfg_dict
+from multitask_perception.config import get_cfg_defaults, seg_sub_cfg_dict, sub_cfg_dict
 from multitask_perception.data.transforms import build_transforms
 from multitask_perception.modeling.build import build_model
 from multitask_perception.structures.container import Container
@@ -31,26 +31,55 @@ SUPPORTED_IMAGE_FORMATS = [".png", ".PNG", ".jpg", ".JPG"]
 
 def main():
     parser = argparse.ArgumentParser(description="Inference application.")
-    parser.add_argument("--config-file", type=str, default=DEFAULT_CFG, metavar="FILE",
-                        required=True, help="Path to config file.")
-    parser.add_argument("--ckpt", type=str, default=DEFAULT_CKPT,
-                        help="Trained weights (default: %(default)s).")
-    parser.add_argument("--score_threshold", type=restricted_float, default=DEFAULT_SCORE_THRESHOLD,
-                        help="Threshold value (default: %(default)s).")
-    parser.add_argument("--dataset_type", type=str, choices=['coco', 'voc'],
-                        default=DEFAULT_DATASET_TYPE,
-                        help='Specify dataset type (default: %(default)s).')
-    parser.add_argument("--input", type=str, default=DEFAULT_INPUT_DIR,
-                        help='Input directory/image to be predicted (default: %(default)s).')
-    parser.add_argument("--output_dir", type=str, default=DEFAULT_OUTPUT_DIR,
-                        help='Output directory that will contain the prediction(s) (default: %(default)s).')
-    parser.add_argument("--output_format", type=str, choices=['img', 'json'],
-                        default=DEFAULT_OUTPUT_FORMAT,
-                        help='Output format (default: %(default)s).')
-    parser.add_argument('--verbose', action='store_true',
-                        help='Verbose mode.')
-    parser.add_argument("config_options", nargs=argparse.REMAINDER,
-                        help="Configuration options that overwrites those from the configuration file.")
+    parser.add_argument(
+        "--config-file",
+        type=str,
+        default=DEFAULT_CFG,
+        metavar="FILE",
+        required=True,
+        help="Path to config file.",
+    )
+    parser.add_argument(
+        "--ckpt", type=str, default=DEFAULT_CKPT, help="Trained weights (default: %(default)s)."
+    )
+    parser.add_argument(
+        "--score_threshold",
+        type=restricted_float,
+        default=DEFAULT_SCORE_THRESHOLD,
+        help="Threshold value (default: %(default)s).",
+    )
+    parser.add_argument(
+        "--dataset_type",
+        type=str,
+        choices=["coco", "voc"],
+        default=DEFAULT_DATASET_TYPE,
+        help="Specify dataset type (default: %(default)s).",
+    )
+    parser.add_argument(
+        "--input",
+        type=str,
+        default=DEFAULT_INPUT_DIR,
+        help="Input directory/image to be predicted (default: %(default)s).",
+    )
+    parser.add_argument(
+        "--output_dir",
+        type=str,
+        default=DEFAULT_OUTPUT_DIR,
+        help="Output directory that will contain the prediction(s) (default: %(default)s).",
+    )
+    parser.add_argument(
+        "--output_format",
+        type=str,
+        choices=["img", "json"],
+        default=DEFAULT_OUTPUT_FORMAT,
+        help="Output format (default: %(default)s).",
+    )
+    parser.add_argument("--verbose", action="store_true", help="Verbose mode.")
+    parser.add_argument(
+        "config_options",
+        nargs=argparse.REMAINDER,
+        help="Configuration options that overwrites those from the configuration file.",
+    )
     args = parser.parse_args()
     if args.verbose:
         print(args)
@@ -58,13 +87,18 @@ def main():
     # ---- Load config ----
     cfg = get_cfg_defaults()
 
-    # Merge head-specific sub-config if detection is enabled
+    # Merge head-specific sub-configs (detection and/or segmentation) BEFORE
+    # merge_from_file so YAML values override the head defaults.
     raw_cfg = yaml.load(open(args.config_file), Loader=yaml.FullLoader)
     tasks = raw_cfg.get("TASK", {}).get("ENABLED", ["detection"])
     if "detection" in tasks:
         det_head = raw_cfg["MODEL"]["HEADS"]["DETECTION"]["NAME"]
         if det_head in sub_cfg_dict:
             cfg.merge_from_other_cfg(sub_cfg_dict[det_head])
+    if "segmentation" in tasks:
+        seg_head = raw_cfg["MODEL"]["HEADS"]["SEGMENTATION"]["NAME"]
+        if seg_head.lower() in seg_sub_cfg_dict:
+            cfg.merge_from_other_cfg(seg_sub_cfg_dict[seg_head.lower()])
 
     cfg.merge_from_file(args.config_file)
     if args.config_options:
@@ -105,9 +139,7 @@ def main():
             if args.verbose:
                 print(f"({i + 1:04d}/{len(image_paths):04d}) {os.path.basename(img_path)}")
             try:
-                infer_single_image(
-                    img_path, model, transforms, device, cfg, args
-                )
+                infer_single_image(img_path, model, transforms, device, cfg, args)
             except OSError as e:
                 print(f"ERROR: {img_path}: {e}")
     else:
@@ -136,10 +168,15 @@ def infer_single_image(image_path, model, transforms, device, cfg, args):
         boxes, labels, scores = process_detections(detections, args.score_threshold)
         seg_mask, seg_class_ids = process_segmentations(segmentations, width, height)
         det_result, seg_result = convert_to_format(
-            fmt=args.output_format, image=image,
-            boxes=boxes, labels=labels, scores=scores,
-            seg_mask=seg_mask, seg_class_ids=seg_class_ids,
-            det_class_names=None, seg_class_names=None,
+            fmt=args.output_format,
+            image=image,
+            boxes=boxes,
+            labels=labels,
+            scores=scores,
+            seg_mask=seg_mask,
+            seg_class_ids=seg_class_ids,
+            det_class_names=None,
+            seg_class_names=None,
         )
     elif has_det:
         # Detection only
@@ -147,20 +184,30 @@ def infer_single_image(image_path, model, transforms, device, cfg, args):
         detections = output[0] if isinstance(output, (list, tuple)) else output
         boxes, labels, scores = process_detections(detections, args.score_threshold)
         det_result, _ = convert_to_format(
-            fmt=args.output_format, image=image,
-            boxes=boxes, labels=labels, scores=scores,
-            seg_mask=None, seg_class_ids=None,
-            det_class_names=None, seg_class_names=None,
+            fmt=args.output_format,
+            image=image,
+            boxes=boxes,
+            labels=labels,
+            scores=scores,
+            seg_mask=None,
+            seg_class_ids=None,
+            det_class_names=None,
+            seg_class_names=None,
         )
     elif has_seg:
         # Segmentation only
         segmentations = model(image_preprocessed.to(device))
         seg_mask, seg_class_ids = process_segmentations(segmentations, width, height)
         _, seg_result = convert_to_format(
-            fmt=args.output_format, image=image,
-            boxes=None, labels=None, scores=None,
-            seg_mask=seg_mask, seg_class_ids=seg_class_ids,
-            det_class_names=None, seg_class_names=None,
+            fmt=args.output_format,
+            image=image,
+            boxes=None,
+            labels=None,
+            scores=None,
+            seg_mask=seg_mask,
+            seg_class_ids=seg_class_ids,
+            det_class_names=None,
+            seg_class_names=None,
         )
     else:
         raise NotImplementedError(f"No recognized tasks in TASK.ENABLED: {enabled}")
@@ -220,11 +267,11 @@ def restricted_float(val):
     try:
         val = float(val)
     except ValueError:
-        raise argparse.ArgumentTypeError(f'{val} not a floating-point literal')
+        raise argparse.ArgumentTypeError(f"{val} not a floating-point literal")
     if val < 0.0 or val > 1.0:
-        raise argparse.ArgumentTypeError(f'{val} not in range [0.0, 1.0]')
+        raise argparse.ArgumentTypeError(f"{val} not in range [0.0, 1.0]")
     return val
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()

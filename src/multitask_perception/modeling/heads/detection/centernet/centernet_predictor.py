@@ -11,10 +11,12 @@ class CenterNetHeadPredictor(nn.Module):
     def __init__(self, cfg):
         super().__init__()
         # ------------ parsing the CenterNet Head from configuration file ------------------#
-        # CenterNet uses the last backbone output channel (single feature map)
+        # CenterNet consumes the deepest backbone feature map (C5, stride 32).
+        # The deconv stack (3 stride-2 deconvs = x8) upsamples it to stride 4.
         out_channels = cfg.MODEL.BACKBONE.OUT_CHANNELS
-        self.inplanes = out_channels[-1] if isinstance(out_channels, (list, tuple)) else out_channels
-        self.backbone_feature = cfg.MODEL.HEADS.DETECTION.BACKBONE_FEATURE
+        self.inplanes = (
+            out_channels[-1] if isinstance(out_channels, (list, tuple)) else out_channels
+        )
         self.num_deconv_layers = cfg.MODEL.HEADS.DETECTION.NUM_DECONV_LAYERS
         self.deconv_layer_config = cfg.MODEL.HEADS.DETECTION.DECONV_LAYER_CONFIG
         self.deconv_kernel_config = cfg.MODEL.HEADS.DETECTION.DECONV_KERNEL
@@ -24,7 +26,10 @@ class CenterNetHeadPredictor(nn.Module):
         self.use_dcn = getattr(cfg.MODEL.HEADS.DETECTION, "USE_DCN", False)
 
         if self.use_dcn:
-            from multitask_perception.modeling.heads.detection.centernet.dcn_v2.dcn import dcn_v2 as _dcn_module
+            from multitask_perception.modeling.heads.detection.centernet.dcn_v2.dcn import (
+                dcn_v2 as _dcn_module,
+            )
+
             if _dcn_module._backend is None:
                 raise RuntimeError(
                     "USE_DCN is enabled but the DCN v2 CUDA extension is not compiled. "
@@ -43,9 +48,7 @@ class CenterNetHeadPredictor(nn.Module):
             if self.head_conv > 0:
                 fc = nn.Sequential(
                     nn.Conv2d(
-                        in_channels=self.deconv_layer_config[
-                            len(self.deconv_layer_config) - 1
-                        ],
+                        in_channels=self.deconv_layer_config[len(self.deconv_layer_config) - 1],
                         out_channels=self.head_conv,
                         kernel_size=3,
                         padding=1,
@@ -82,19 +85,13 @@ class CenterNetHeadPredictor(nn.Module):
 
     # forward function to connect the deconv layers and the 3 heads
     def forward(self, x):
-        if self.backbone_feature > x.size(2):
-            diff = (self.backbone_feature - x.size(2)) // 2
-            pad_inp = nn.ConstantPad2d((diff, diff, diff, diff), 0)
-            x = pad_inp(x)
         x = self.deconv_layers(x)
         ret = {}
         for head in self.heads:
             ret[head] = self.__getattr__(head)(x)
         return [ret]
 
-    def _make_deconv_layer(
-        self, num_deconv_layers, deconv_layer_config, deconv_kernel_config
-    ):
+    def _make_deconv_layer(self, num_deconv_layers, deconv_layer_config, deconv_kernel_config):
         # internal function to configure the deconv layer
         def _get_deconv_cfg(deconv_kernel):
             if deconv_kernel == 4:
@@ -119,9 +116,7 @@ class CenterNetHeadPredictor(nn.Module):
             ), "ERROR: num_deconv_layers is different len(deconv_kernel_config). Check config file."
 
             # obtaining the kernel, padding and output padding configuration to build the deconv layer
-            kernel, padding, output_padding = _get_deconv_cfg(
-                deconv_kernel=deconv_kernel_config[i]
-            )
+            kernel, padding, output_padding = _get_deconv_cfg(deconv_kernel=deconv_kernel_config[i])
 
             # getting the number of output channels from deconv layer configuration
             planes = deconv_layer_config[i]

@@ -1,6 +1,7 @@
 import torch.nn as nn
 import torch.nn.functional as F
 
+from multitask_perception.modeling.backbones import BACKBONE_OUT_STRIDES
 from multitask_perception.modeling.heads.detection.nanodet.utils.conv import ConvModule
 from multitask_perception.modeling.heads.detection.nanodet.utils.init_weights import (
     xavier_init,
@@ -45,7 +46,14 @@ class PAN(nn.Module):
         activation=None,
     ):
         super().__init__()
-        in_channels = cfg.MODEL.BACKBONE.OUT_CHANNELS
+        # The backbone emits the full C2-C5 pyramid at BACKBONE_OUT_STRIDES.
+        # NanoDet only consumes the levels named in DETECTION.STRIDES (default
+        # C3-C5), so select the matching indices from the pyramid.
+        backbone_out_channels = cfg.MODEL.BACKBONE.OUT_CHANNELS
+        strides = cfg.MODEL.HEADS.DETECTION.STRIDES
+        self.pyramid_indices = [BACKBONE_OUT_STRIDES.index(s) for s in strides]
+        in_channels = [backbone_out_channels[i] for i in self.pyramid_indices]
+
         out_channels = cfg.MODEL.HEADS.DETECTION.PAN.OUT_CHANNELS
         num_outs = len(in_channels)
         self.in_channels = in_channels
@@ -86,7 +94,12 @@ class PAN(nn.Module):
                 xavier_init(m, distribution="uniform")
 
     def forward(self, inputs):
-        """Forward function."""
+        """Forward function.
+
+        ``inputs`` is the full C2-C5 backbone pyramid; select the levels this
+        PAN was built for before running the aggregation.
+        """
+        inputs = [inputs[i] for i in self.pyramid_indices]
         assert len(inputs) == len(self.in_channels)
 
         # build laterals
@@ -99,9 +112,7 @@ class PAN(nn.Module):
         used_backbone_levels = len(laterals)
         for i in range(used_backbone_levels - 1, 0, -1):
             prev_shape = laterals[i - 1].shape[2:]
-            laterals[i - 1] += F.interpolate(
-                laterals[i], size=prev_shape, mode="bilinear"
-            )
+            laterals[i - 1] += F.interpolate(laterals[i], size=prev_shape, mode="bilinear")
 
         # build outputs
         # part 1: from original levels
@@ -110,9 +121,7 @@ class PAN(nn.Module):
         # part 2: add bottom-up path
         for i in range(0, used_backbone_levels - 1):
             prev_shape = inter_outs[i + 1].shape[2:]
-            inter_outs[i + 1] += F.interpolate(
-                inter_outs[i], size=prev_shape, mode="bilinear"
-            )
+            inter_outs[i + 1] += F.interpolate(inter_outs[i], size=prev_shape, mode="bilinear")
 
         outs = []
         outs.append(inter_outs[0])

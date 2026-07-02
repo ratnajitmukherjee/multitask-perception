@@ -24,25 +24,20 @@ class CtdetLoss(torch.nn.Module):
 
     def forward(self, outputs, batch):
         batch = batch["boxes"]
+        device = outputs[0]["hm"].device
         for batch_key in batch.keys():
-            batch[batch_key] = batch[batch_key].cuda()
+            batch[batch_key] = batch[batch_key].to(device)
 
         hm_loss, wh_loss, off_loss = 0, 0, 0
         output = outputs[0]
         output["hm"] = _sigmoid(output["hm"])
 
         hm_loss += self.crit(output["hm"], batch["hm"])
-        wh_loss += self.crit_wh(
-            output["wh"], batch["reg_mask"], batch["ind"], batch["wh"]
-        )
-        off_loss += self.crit_reg(
-            output["reg"], batch["reg_mask"], batch["ind"], batch["reg"]
-        )
+        wh_loss += self.crit_wh(output["wh"], batch["reg_mask"], batch["ind"], batch["wh"])
+        off_loss += self.crit_reg(output["reg"], batch["reg_mask"], batch["ind"], batch["reg"])
 
         total_loss = (
-            self.hm_weight * hm_loss
-            + self.wh_weight * wh_loss
-            + self.off_weight * off_loss
+            self.hm_weight * hm_loss + self.wh_weight * wh_loss + self.off_weight * off_loss
         )
         loss_stats = {
             "loss": total_loss,
