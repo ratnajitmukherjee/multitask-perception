@@ -33,8 +33,13 @@ See [project_segmentation_heads_plan.md](project_segmentation_heads_plan.md) for
   - One .py file per head (decode heads only — folders reserved for heads with predictor/loss/postprocess machinery)
   - SegmentationLoss: all-ignored batches → differentiable zero via explicit valid-pixel check; genuine NaNs still propagate
   - Verified: 54/54 head×backbone-tuple×size matrix, seg-only train+eval + multitask eval via build_model
-- **Wave 2 (smoke harness) — NEXT**, then Wave 3 (pytest), Wave 4 (QA)
-  - Wave 2 notes: train-mode BN needs batch ≥2 (ASPP image-pool). SegFormer YAMLs added 2026-07-03: configs/segmentation/segformer/ (hardnet68/vovnet39 × 512/768, cocoseg)
+- **Wave 2 (smoke harness) — DONE 2026-07-03, commit `da5030b`:**
+  - scripts/smoke_test.py: filterable CLI matrix, programmatic configs, JSONL, non-zero exit on failure; no engine/* imports
+  - 143/143 cells PASS on CPU (~31 min): full 384/512 matrix (132) + vovnet39@768 slice (11); eval-batch 32, train-batch 2
+  - Scope decision: full 768/1024 sweep deferred to the 1080 Ti (divisible-by-32 sizes = identical code paths)
+  - Target formats (for tests): CenterNet = pre-rendered heatmaps + sparse wh/reg/ind/reg_mask at S//4; NanoDet = per-image numpy xyxy boxes + int64 labels
+  - SegFormer YAMLs added earlier same day: configs/segmentation/segformer/ (hardnet68/vovnet39 × 512/768)
+- **Wave 3 (pytest suite) — NEXT**, then Wave 4 (QA)
 
 **Phase 2.5 (old pre-training prerequisites) — absorbed by Wave 0/2:** device-agnostic DONE; MobileNetV3 pretrained DONE (HarDNet URLs known, loading deferred — state_dict kept compatible); smoke test = Wave 2.
 
