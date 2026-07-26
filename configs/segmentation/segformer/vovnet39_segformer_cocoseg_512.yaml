@@ -1,0 +1,35 @@
+TASK:
+  ENABLED: ["segmentation"] # options are [Detection, Segmentation, Multitask]
+MODEL:
+  BACKBONE:
+    NAME: "vovnet39"
+    OUT_CHANNELS: (256, 512, 768, 1024)
+  HEADS:
+    SEGMENTATION:
+      NUM_CLASSES: 92
+      NAME: "SegFormer"
+      LOSS_WEIGHTS: { "seg": 10 }
+      EMBED_DIM: 256
+INPUT:
+  IMAGE_SIZE: 512
+DATASETS:
+  TRAIN: ["coco_2017_stuff-train"]
+  TEST: ["coco_2017_stuff-val"]
+  PATH: "/home/lensor/Downloads/coco2017"
+DATALOADER:
+  BATCH_SIZE: 2
+  LOCAL_MASKS: True
+  NUM_WORKERS: 8
+  INCLUDE_BACKGROUND: False
+SOLVER:
+  OPTIMIZER: "SGD_optimizer"
+  MAX_ITER: 400000
+  LR_STEPS: [280000, 360000]
+  WARMUP_ITERS: 500
+  WEIGHT_DECAY: 1e-4
+  GAMMA: 0.1
+  BASE_LR: 1e-3
+TEST:
+  BATCH_SIZE: 6
+
+OUTPUT_DIR: "/home/lensor/Downloads/vovnet39_segformer512_coco2017_seg"

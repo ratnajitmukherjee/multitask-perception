@@ -3,14 +3,11 @@ TASK:
 MODEL:
   BACKBONE:
     NAME: "HarDNet68"
-    OUT_CHANNELS: [1024]
-    FEATURE_MAPS: (16,)
-    EXTRA: True
+    OUT_CHANNELS: (128, 320, 640, 1024)
   HEADS:
     DETECTION:
       NUM_CLASSES: 20
       NAME: "CenterNet"
-      BACKBONE_FEATURE: 16
       HEAD_CONFIG: { "hm": 20, "wh": 2, "reg": 2 }
       LOSS_WEIGHTS: { "hm": 1, "wh": 0.1, "reg": 1 }
       NUM_DECONV_LAYERS: 3

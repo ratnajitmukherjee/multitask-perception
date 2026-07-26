@@ -4,9 +4,6 @@
 # NOTE:Implementation of CenterNet Head in Multitask Framework
 # ------------------------------------------------------------------------------
 
-import os
-
-import torch
 import torch.nn as nn
 
 from multitask_perception.modeling import registry
@@ -22,8 +19,6 @@ from multitask_perception.modeling.heads.detection.centernet.centernet_predictor
 from multitask_perception.modeling.heads.detection.centernet.decode import (
     centernet_post_process,
 )
-# TODO: onnx_support not ported — from modular_training_framework.onnx_support import CenternetHelper
-# TODO: onnx_support not ported — from modular_training_framework.onnx_support import CenternetHelperOperations
 
 
 @registry.HEADS.register("CenterNetHead")
@@ -36,8 +31,9 @@ class CenterNetHead(nn.Module):
         self.centernet_loss = CtdetLoss(cfg)
 
     def forward(self, features, targets=None):
-        # now we pass the
-        input_feature = features[0]
+        # CenterNet operates on the deepest feature map (C5, stride 32); the
+        # predictor's deconv stack upsamples it back to stride 4.
+        input_feature = features[-1]
         if input_feature is None:
             assert "ERROR: Input Feature not found in backbone"
         output_features = self.centernet_pred(input_feature)
@@ -52,30 +48,16 @@ class CenterNetHead(nn.Module):
 
     def _forward_test(self, output_features):
         onnx_export = self.cfg.EXPORT == "onnx"
+        if onnx_export:
+            raise NotImplementedError(
+                "CenterNet ONNX export is not supported: the CenternetHelper "
+                "TensorRT operators were never ported to this repo. Run with "
+                "EXPORT='' for standard PyTorch inference."
+            )
+
         bboxes, clses, scores, width, height = centernet_eval_process(
             output_features, self.cfg.INPUT.IMAGE_SIZE, onnx_export
         )
-
-        if onnx_export:
-            # Tensorrt expect one tensor with structure of [minx, miny, maxx, maxy, score, class]
-            # So final result dimensions should be [batch_size, num_detections, 6]
-            # Before combine results, boxes needs to be converted to generic format. That requires partial
-            # assignment. Onnx export cannot recognize this assignment so this conversion needs to be done in
-            # c++ side
-            scores_cls_combined = torch.cat(
-                [scores.unsqueeze(2), clses.unsqueeze(2)], 2
-            )
-            detections = CenternetHelper()(
-                bboxes,
-                scores_cls_combined,
-                CenternetHelperOperations.PREPARE_OUTPUT.value,
-                self.cfg.INPUT.IMAGE_SIZE,
-                width,
-                height,
-            )
-        else:
-            detections = centernet_post_process(
-                bboxes, clses, scores, self.cfg.INPUT.IMAGE_SIZE
-            )
+        detections = centernet_post_process(bboxes, clses, scores, self.cfg.INPUT.IMAGE_SIZE)
 
         return detections, {}

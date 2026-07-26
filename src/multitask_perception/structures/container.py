@@ -23,6 +23,10 @@ class Container:
     def __setitem__(self, key, value):
         self._data_dict[key] = value
 
+    def get(self, key, default=None):
+        """Dict-like get so callers (e.g. model.forward) can probe optional keys."""
+        return self._data_dict.get(key, default)
+
     def __delete__(self, key):
         del self._data_dict[key]
 

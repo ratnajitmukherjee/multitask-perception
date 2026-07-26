@@ -2,33 +2,26 @@ TASK:
   ENABLED: ["detection"]
 MODEL:
   BACKBONE:
-    SCALE: 1.5
-    NAME: "ESPNetv2_x1_5"
-    OUT_CHANNELS: [1024]
-    FEATURE_MAPS: (16,)
-    EXTRA: True
-    WEIGHTS_PATH: "/data/input/weights/espnetv2"
+    NAME: "mobilenet_v3_large"
+    OUT_CHANNELS: (24, 40, 112, 960)
   HEADS:
     DETECTION:
       NUM_CLASSES: 20
       NAME: "CenterNet"
-      BACKBONE_FEATURE: 16
       HEAD_CONFIG: { "hm": 20, "wh": 2, "reg": 2 }
       LOSS_WEIGHTS: { "hm": 1, "wh": 0.1, "reg": 1 }
       NUM_DECONV_LAYERS: 3
       DECONV_LAYER_CONFIG: [512, 256, 128]
       DECONV_KERNEL: [4, 4, 4]
       HEAD_CONV: 128
-    SEGMENTATION:
-      NAME: "ESPNetV2"
 INPUT:
   IMAGE_SIZE: 512
 DATASETS:
-  TRAIN: ["coco_2014_train", "coco_2014_valminusminival"]
-  TEST: ["coco_2014_minival"]
+  TRAIN: ["voc_2007_trainval", "voc_2012_trainval"]
+  TEST: ["voc_2007_test"]
 DATALOADER:
   BATCH_SIZE: 8
-  NUM_WORKERS: 0
+  NUM_WORKERS: 8
   INCLUDE_BACKGROUND: False
 SOLVER:
   OPTIMIZER: "SGD_optimizer"
@@ -40,4 +33,4 @@ SOLVER:
   BASE_LR: 1e-3
 TEST:
   BATCH_SIZE: 10
-OUTPUT_DIR: "outputs/espnetv2_cnet512_voc0712"
+OUTPUT_DIR: "/outputs/mobilenetv3_cnet512_voc0712"

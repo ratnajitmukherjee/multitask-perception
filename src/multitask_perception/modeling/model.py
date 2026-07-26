@@ -18,14 +18,14 @@ from multitask_perception.modeling.heads import build_head
 class MultitaskPerceptionModel(nn.Module):
     """
     Unified multitask perception model for autonomous driving.
-    
+
     This model supports simultaneous object detection, semantic segmentation,
     and monocular depth estimation through a shared backbone architecture.
     Designed to be video-ready with hooks for temporal modules.
-    
+
     Architecture:
         Input Image → Backbone → Neck (optional) → Task Heads → Outputs
-        
+
     Attributes:
         cfg: Configuration object containing all model settings
         backbone: Feature extraction network (HarDNet/VoVNet/MobileNetV3)
@@ -33,7 +33,7 @@ class MultitaskPerceptionModel(nn.Module):
         use_temporal: Whether temporal processing is enabled (for video)
         enabled_tasks: List of active tasks ['detection', 'segmentation', 'depth']
         heads: Dictionary of task-specific heads
-        
+
     Example:
         >>> from yacs.config import CfgNode
         >>> cfg = CfgNode()
@@ -43,11 +43,11 @@ class MultitaskPerceptionModel(nn.Module):
         >>> images = torch.randn(2, 3, 640, 640)
         >>> outputs, losses, _ = model(images)
     """
-    
+
     def __init__(self, cfg: Any) -> None:
         """
         Initialize the multitask perception model.
-        
+
         Args:
             cfg: Configuration object (yacs CfgNode) containing:
                 - TASK.ENABLED: List of enabled tasks
@@ -59,16 +59,26 @@ class MultitaskPerceptionModel(nn.Module):
         super().__init__()
         self.cfg = cfg
         self.enabled_tasks = cfg.TASK.ENABLED
-        
+
         # Build shared backbone
         self.backbone = build_backbone(cfg)
-        
+
+        # Auto-fill OUT_CHANNELS from the backbone when the config leaves it
+        # empty, so downstream heads can read a populated (C2, C3, C4, C5) tuple
+        # regardless of whether the YAML declared it.
+        if not cfg.MODEL.BACKBONE.OUT_CHANNELS:
+            was_frozen = cfg.is_frozen()
+            cfg.defrost()
+            cfg.MODEL.BACKBONE.OUT_CHANNELS = tuple(self.backbone.out_channels)
+            if was_frozen:
+                cfg.freeze()
+
         # Optional neck (FPN, PAN, etc.) - currently disabled
         self.neck = None
         # TODO: Add neck support
         # if cfg.MODEL.NECK.ENABLED:
         #     self.neck = build_neck(cfg)
-        
+
         # Temporal module for video (future feature)
         self.use_temporal = cfg.MODEL.get("TEMPORAL", {}).get("ENABLED", False)
         if self.use_temporal:
@@ -77,19 +87,19 @@ class MultitaskPerceptionModel(nn.Module):
                 "Temporal modules not yet implemented. "
                 "Set cfg.MODEL.TEMPORAL.ENABLED = False for image-based inference."
             )
-        
+
         # Build task-specific heads
         self.heads = nn.ModuleDict()
-        
+
         if "detection" in self.enabled_tasks:
             self.heads["detection"] = build_head(cfg, task="detection")
-        
+
         if "segmentation" in self.enabled_tasks:
             self.heads["segmentation"] = build_head(cfg, task="segmentation")
-        
+
         if "depth" in self.enabled_tasks:
             self.heads["depth"] = build_head(cfg, task="depth")
-    
+
     def forward(
         self,
         images: torch.Tensor,
@@ -98,7 +108,7 @@ class MultitaskPerceptionModel(nn.Module):
     ) -> tuple[dict[str, torch.Tensor], dict[str, torch.Tensor], dict[str, Any] | None]:
         """
         Forward pass supporting both image and video inputs.
-        
+
         Args:
             images: Input tensor
                 - Images: [B, 3, H, W]
@@ -110,7 +120,7 @@ class MultitaskPerceptionModel(nn.Module):
                 - 'depth': Depth maps [B, H, W] (optional)
             temporal_state: Optional temporal state for video inference (future)
                 None for images, state dict for video sequences
-                
+
         Returns:
             outputs: Task predictions dictionary with keys:
                 - 'detection': Detection results (if enabled)
@@ -121,20 +131,20 @@ class MultitaskPerceptionModel(nn.Module):
                 - 'seg_loss': Segmentation loss (if enabled)
                 - 'depth_loss': Depth loss (if enabled)
             new_temporal_state: Updated temporal state for video (None for images)
-                
+
         Raises:
             RuntimeError: If input dimensions are invalid
             NotImplementedError: If temporal mode is enabled but not implemented
-            
+
         Example:
             >>> model = MultitaskPerceptionModel(cfg)
             >>> images = torch.randn(2, 3, 640, 640)
-            >>> 
+            >>>
             >>> # Training
             >>> model.train()
             >>> targets = {'boxes': ..., 'labels': ..., 'seg_mask': ...}
             >>> outputs, losses, _ = model(images, targets)
-            >>> 
+            >>>
             >>> # Inference
             >>> model.eval()
             >>> with torch.no_grad():
@@ -154,23 +164,24 @@ class MultitaskPerceptionModel(nn.Module):
                 )
             features = self.backbone(images)
             new_state = None
-        
+
         # Apply neck if present (currently disabled)
         if self.neck is not None:
             features = self.neck(features)
-        
+
         outputs: dict[str, torch.Tensor] = {}
         losses: dict[str, torch.Tensor] = {}
-        
+
         # Detection head
         if "detection" in self.enabled_tasks:
             if self.training and targets is not None:
                 det_out, det_loss = self.heads["detection"](features, targets)
                 losses.update(det_loss)
             else:
-                det_out = self.heads["detection"](features)
+                # In eval mode heads return (detections, {}).
+                det_out, _ = self.heads["detection"](features)
             outputs["detection"] = det_out
-        
+
         # Segmentation head
         if "segmentation" in self.enabled_tasks:
             seg_targets = targets.get("seg_mask") if targets else None
@@ -180,7 +191,7 @@ class MultitaskPerceptionModel(nn.Module):
             else:
                 seg_out = self.heads["segmentation"](features)
             outputs["segmentation"] = seg_out
-        
+
         # Depth head
         if "depth" in self.enabled_tasks:
             depth_targets = targets.get("depth") if targets else None
@@ -190,9 +201,9 @@ class MultitaskPerceptionModel(nn.Module):
             else:
                 depth_out = self.heads["depth"](features)
             outputs["depth"] = depth_out
-        
+
         return outputs, losses, new_state
-    
+
     def _forward_video(
         self,
         video_frames: torch.Tensor,
@@ -200,27 +211,27 @@ class MultitaskPerceptionModel(nn.Module):
     ) -> tuple[torch.Tensor, dict[str, Any]]:
         """
         Process video sequence with temporal modeling.
-        
+
         This method will be implemented in the future (2-3 months) to support
         video-based inference with temporal consistency.
-        
+
         Args:
             video_frames: Video tensor [B, T, C, H, W]
             temporal_state: Previous temporal state
-            
+
         Returns:
             features: Temporally aggregated features
             new_state: Updated temporal state
-            
+
         Raises:
             NotImplementedError: Always raised (feature not yet implemented)
-            
+
         Note:
             To implement video support:
             1. Add temporal module (LSTM/Transformer/3DConv)
             2. Process frame features through temporal module
             3. Return aggregated features and updated state
-            
+
         Example (future implementation):
             >>> # B, T, C, H, W = video_frames.shape
             >>> # frame_features = [self.backbone(video_frames[:, t]) for t in range(T)]

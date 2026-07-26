@@ -16,7 +16,7 @@ from multitask_perception.solver.lr_scheduler import make_lr_scheduler
 from multitask_perception.utils import dist_util, mkdir
 from multitask_perception.utils.checkpoint import CheckPointer
 from multitask_perception.utils.dist_util import synchronize
-from multitask_perception.config import get_cfg_defaults, sub_cfg_dict
+from multitask_perception.config import get_cfg_defaults, seg_sub_cfg_dict, sub_cfg_dict
 
 cfg = get_cfg_defaults()
 
@@ -88,9 +88,7 @@ def train(cfg, args):
 
         model_load.load_state_dict(model_dict)
 
-    checkpointer = CheckPointer(
-        model, optimizer, scheduler, cfg.OUTPUT_DIR, save_to_disk, logger
-    )
+    checkpointer = CheckPointer(model, optimizer, scheduler, cfg.OUTPUT_DIR, save_to_disk, logger)
     extra_checkpoint_data = checkpointer.load()
     arguments.update(extra_checkpoint_data)
 
@@ -132,9 +130,7 @@ def main():
         type=str,
     )
     parser.add_argument("--local_rank", type=int, default=0)
-    parser.add_argument(
-        "--log_step", default=10, type=int, help="Print logs every log_step"
-    )
+    parser.add_argument("--log_step", default=10, type=int, help="Print logs every log_step")
     parser.add_argument(
         "--save_step", default=2500, type=int, help="Save checkpoint every save_step"
     )
@@ -211,13 +207,18 @@ def main():
         )
         synchronize()
 
-    # Merge head-specific sub-config if detection is enabled
+    # Merge head-specific sub-configs (detection and/or segmentation) BEFORE
+    # merge_from_file so YAML values override the head defaults.
     raw_cfg = yaml.load(open(args.config_file), Loader=yaml.FullLoader)
     tasks = raw_cfg.get("TASK", {}).get("ENABLED", ["detection"])
     if "detection" in tasks:
         det_head = raw_cfg["MODEL"]["HEADS"]["DETECTION"]["NAME"]
         if det_head in sub_cfg_dict:
             cfg.merge_from_other_cfg(sub_cfg_dict[det_head])
+    if "segmentation" in tasks:
+        seg_head = raw_cfg["MODEL"]["HEADS"]["SEGMENTATION"]["NAME"]
+        if seg_head.lower() in seg_sub_cfg_dict:
+            cfg.merge_from_other_cfg(seg_sub_cfg_dict[seg_head.lower()])
     cfg.merge_from_file(args.config_file)
     cfg.merge_from_list(args.opts)
     cfg.freeze()

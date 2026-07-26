@@ -3,15 +3,12 @@ TASK:
 MODEL:
   BACKBONE:
     NAME: "vovnet39"
-    OUT_CHANNELS: [1024]
-    FEATURE_MAPS: (16,)
-    EXTRA: True
+    OUT_CHANNELS: (256, 512, 768, 1024)
     WEIGHTS_PATH: "/data/input/weights/vovnet" # modify this path for correct weights dir
   HEADS:
     DETECTION:
       NUM_CLASSES: 20
       NAME: "CenterNet"
-      BACKBONE_FEATURE: 16
       HEAD_CONFIG: { "hm": 20, "wh": 2, "reg": 2 }
       LOSS_WEIGHTS: { "hm": 1, "wh": 0.1, "reg": 1 }
       NUM_DECONV_LAYERS: 3

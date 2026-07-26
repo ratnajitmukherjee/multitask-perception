@@ -37,9 +37,7 @@ _C.MODEL.BACKBONE = CN(new_allowed=True)
 _C.MODEL.BACKBONE.NAME = "hardnet68"  # Options: hardnet68, hardnet85, vovnet27_slim, vovnet39, mobilenet_v3_small, mobilenet_v3_large
 _C.MODEL.BACKBONE.PRETRAINED = False
 _C.MODEL.BACKBONE.FREEZE = False
-_C.MODEL.BACKBONE.OUT_CHANNELS = ()  # Backbone output channel sizes (tuple, set per config)
-_C.MODEL.BACKBONE.FEATURE_MAPS = ()  # Feature map sizes (CenterNet)
-_C.MODEL.BACKBONE.FEATURE_INDICES = ()  # Feature indices for FPN/PAN (NanoDet)
+_C.MODEL.BACKBONE.OUT_CHANNELS = ()  # C2-C5 pyramid channels (tuple); auto-filled from the backbone if empty
 # Neck (optional, currently disabled)
 _C.MODEL.NECK = CN()
 _C.MODEL.NECK.ENABLED = False

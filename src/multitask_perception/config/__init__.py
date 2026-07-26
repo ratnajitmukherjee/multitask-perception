@@ -12,6 +12,6 @@ Example:
 """
 
 from multitask_perception.config.defaults import get_cfg_defaults
-from multitask_perception.config.head_configs import sub_cfg_dict
+from multitask_perception.config.head_configs import seg_sub_cfg_dict, sub_cfg_dict
 
-__all__ = ["get_cfg_defaults", "sub_cfg_dict"]
+__all__ = ["get_cfg_defaults", "sub_cfg_dict", "seg_sub_cfg_dict"]

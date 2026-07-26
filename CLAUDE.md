@@ -3,8 +3,8 @@
 ## Project
 Unified multitask perception system for autonomous driving: object detection + semantic segmentation + monocular depth estimation with a shared backbone. Built by Ratnajit (Engineering Manager at TomTom, 6yr DL experience).
 
-## Current Status (2026-04-17)
-Phase 1 (Infrastructure) complete. Phase 2 (Migration) complete — config schema unified (Option A), SSD dead code removed, 32 YAML configs verified, GitHub Wiki published. **Next: Phase 2.5** — pretrained backbone weights, device-agnostic fixes, smoke test. Then Phase 3 (dataset preparation).
+## Current Status (2026-07-03)
+Phases 1–2 complete (config schema unified, SSD removed, wiki published). Segmentation-heads execution in progress on branch `feature/segmentation-heads` (NOT pushed): **Wave 0 done** (`27a0fc5` — paper-faithful C2–C5 backbone pyramid at strides 4/8/16/32 for all 6 backbones, device-agnostic losses, detection wiring) and **Wave 1 done** (`a2b8251` — real DeepLabV3+/SegFormer/ESPNetV2 heads, one file per head; SegFormer configs added in `0867c42`). **Wave 2 done** (`da5030b` — `scripts/smoke_test.py`, 143/143 matrix PASS on CPU at 384/512 + vovnet39@768 slice; full 768/1024 sweep deferred to GPU). **Next: Wave 3** — pytest suite (unit at 128px + integration; reuse smoke-test target builders), then Wave 4 (QA). See `.claude/memory/project_segmentation_heads_plan.md` and Obsidian plan doc for the tracker.
 
 ## Config Schema (UNIFIED — NEW)
 The codebase uses a single, consistent config schema:
@@ -29,10 +29,10 @@ src/multitask_perception/
 ├── config/          # YACS defaults + head sub-configs (head_configs.py)
 ├── modeling/
 │   ├── model.py     # MultitaskPerceptionModel
-│   ├── backbones/   # HarDNet68/85, VoVNet27/39, MobileNetV3 (pretrained NOT implemented)
+│   ├── backbones/   # HarDNet68/85, VoVNet27/39, MobileNetV3 — all emit C2-C5 at strides 4/8/16/32 (MobileNetV3 pretrained works)
 │   ├── heads/
 │   │   ├── detection/   # CenterNet + NanoDet
-│   │   ├── segmentation/ # DeepLabV3, ESPNetV2, SegFormer (PLACEHOLDERS)
+│   │   ├── segmentation/ # DeepLabV3Head, ESPNetV2Head, SegFormerHead (REAL, one file per head)
 │   │   └── depth/       # NOT IMPLEMENTED
 │   ├── losses/      # FocalLoss, SegmentationLoss
 │   └── layers/      # ESPNetV2 utils, SeparableConv, EfficientPyrPool
@@ -60,11 +60,10 @@ src/multitask_perception/
 - **Obsidian Vault:** `~/Documents/Obsidian Vault/Multitask-Perception/` (PROJECT_OVERVIEW.md, Config Schema Migration Plan.md)
 
 ## Known Issues
-1. Pretrained backbone weights not implemented (random init only)
-2. Hard `.cuda()` calls in CenterNet/NanoDet losses (not device-agnostic)
-3. Undefined `CenternetHelper` ONNX references in CenterNet decode
-4. Segmentation heads are placeholder stubs
-5. Depth head not implemented
+1. HarDNet/VoVNet pretrained weight loading deferred (MobileNetV3 done; HarDNet official URLs known, state_dict kept compatible)
+2. engine/trainer.py + engine/inference.py broken: wrong model arity, import nonexistent `data.datasets`; trainer double-counts CenterNet loss; MODEL.LOSS_WEIGHTS never applied (Phase 2.6 candidate — smoke harness bypasses engine)
+3. Depth head not implemented (Phase 5)
+4. Cosmetic: legacy `"HarDNet68"` casing + copy-pasted OUTPUT_DIRs in some older DeepLab YAMLs
 
 ## Claude Memory (Cross-Machine Sync)
 - **Location:** `.claude/memory/` — checked into git for cross-machine context
