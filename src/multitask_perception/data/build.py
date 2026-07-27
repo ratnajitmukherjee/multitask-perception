@@ -21,9 +21,7 @@ class BatchCollator:
         list_targets = transposed_batch[1]
         if self.is_train:
 
-            if "FCOS" in self.head_name:
-                targets=list_targets
-            elif "NanoDet" in self.head_name:
+            if "nanodet" in self.head_name.lower():
                 targets = Container(
                     {key: ([d[key] for d in list_targets]) for key in list_targets[0]}
                 )

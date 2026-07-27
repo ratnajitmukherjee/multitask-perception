@@ -93,8 +93,8 @@ def main():
     tasks = raw_cfg.get("TASK", {}).get("ENABLED", ["detection"])
     if "detection" in tasks:
         det_head = raw_cfg["MODEL"]["HEADS"]["DETECTION"]["NAME"]
-        if det_head in sub_cfg_dict:
-            cfg.merge_from_other_cfg(sub_cfg_dict[det_head])
+        if det_head.lower() in sub_cfg_dict:
+            cfg.merge_from_other_cfg(sub_cfg_dict[det_head.lower()])
     if "segmentation" in tasks:
         seg_head = raw_cfg["MODEL"]["HEADS"]["SEGMENTATION"]["NAME"]
         if seg_head.lower() in seg_sub_cfg_dict:

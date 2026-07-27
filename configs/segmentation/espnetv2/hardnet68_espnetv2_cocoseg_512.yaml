@@ -8,7 +8,7 @@ MODEL:
       NAME: "ESPNetV2"
       LOSS_WEIGHTS: { "seg": 10 }
   BACKBONE:
-    NAME: "HarDNet68"
+    NAME: "hardnet68"
     OUT_CHANNELS: (128, 320, 640, 1024)
 INPUT:
   IMAGE_SIZE: 512
@@ -31,4 +31,4 @@ SOLVER:
   BASE_LR: 1e-3
 TEST:
   BATCH_SIZE: 6
-OUTPUT_DIR: "/home/lensor/Downloads/hardnet68_nanodet512_coco2017_seg"
+OUTPUT_DIR: "outputs/hardnet68_espnetv2_cocoseg_512"

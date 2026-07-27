@@ -28,4 +28,4 @@ SOLVER:
   GAMMA: 0.1
   BASE_LR: 1e-3
 
-OUTPUT_DIR: "/home/lensor/Downloads/multitask_training/vovnet39_nanodet512_dd"
+OUTPUT_DIR: "outputs/mobilenetv3-nanodet512-ocr"

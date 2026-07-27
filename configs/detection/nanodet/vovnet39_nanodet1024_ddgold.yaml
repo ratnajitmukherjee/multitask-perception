@@ -27,4 +27,4 @@ SOLVER:
   WEIGHT_DECAY: 1e-4
   GAMMA: 0.1
   BASE_LR: 1e-3
-OUTPUT_DIR: "/home/lensor/Downloads/multitask_training/vovnet_nanodet768_dd/test_output"
+OUTPUT_DIR: "outputs/vovnet39_nanodet1024_ddgold"

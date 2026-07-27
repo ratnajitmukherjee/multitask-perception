@@ -33,4 +33,4 @@ SOLVER:
   GAMMA: 0.1
   BASE_LR: 1e-3
 
-OUTPUT_DIR: "home/lensor/Desktop/multitask_output"
+OUTPUT_DIR: "outputs/multitask_vovnet39_deeplabv3_vps_1024"

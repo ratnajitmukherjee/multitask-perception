@@ -9,7 +9,7 @@ MODEL:
   #    SEG_NAME: 'SINetSegmentation'
   #    LOSS_WEIGHTS: {'seg': 10, 'aux': 2.5}
   BACKBONE:
-    NAME: "HarDNet68"
+    NAME: "hardnet68"
     OUT_CHANNELS: (128, 320, 640, 1024)
 INPUT:
   IMAGE_SIZE: 512
@@ -31,4 +31,4 @@ SOLVER:
   GAMMA: 0.1
   BASE_LR: 1e-3
 
-OUTPUT_DIR: "./output/"
+OUTPUT_DIR: "outputs/hardnet68_nanodet512_lpdet"

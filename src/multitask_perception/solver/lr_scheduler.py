@@ -16,4 +16,10 @@ __all__ = [
 
 
 def make_lr_scheduler(cfg, optimizer, milestones=None):
-    return registry.SCHEDULERS[cfg.SOLVER.LR_SCHEDULER](cfg, optimizer, milestones)
+    scheduler_name = cfg.SOLVER.LR_SCHEDULER
+    if scheduler_name not in registry.SCHEDULERS:
+        raise ValueError(
+            f"Unknown LR scheduler: {scheduler_name}. "
+            f"Available schedulers: {sorted(registry.SCHEDULERS.keys())}"
+        )
+    return registry.SCHEDULERS[scheduler_name](cfg, optimizer, milestones)

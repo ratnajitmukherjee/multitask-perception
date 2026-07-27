@@ -8,7 +8,7 @@ MODEL:
       NAME: "ESPNetV2"
       LOSS_WEIGHTS: { "seg": 10 } # ESPNetv2 does not have aux loss
   BACKBONE:
-    NAME: "HarDNet68"
+    NAME: "hardnet68"
     OUT_CHANNELS: (128, 320, 640, 1024)
 INPUT:
   IMAGE_SIZE: 512
@@ -30,4 +30,4 @@ SOLVER:
   GAMMA: 0.1
   BASE_LR: 1e-3
 
-OUTPUT_DIR: "/home/lensor/Downloads/hardnet68_nanodet512_vpsseg"
+OUTPUT_DIR: "outputs/hardnet68_espnetv2_vpsseg_512"

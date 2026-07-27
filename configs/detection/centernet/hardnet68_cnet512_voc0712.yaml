@@ -2,7 +2,7 @@ TASK:
   ENABLED: ["detection"]
 MODEL:
   BACKBONE:
-    NAME: "HarDNet68"
+    NAME: "hardnet68"
     OUT_CHANNELS: (128, 320, 640, 1024)
   HEADS:
     DETECTION:
@@ -33,4 +33,4 @@ SOLVER:
   BASE_LR: 1e-3
 TEST:
   BATCH_SIZE: 10
-OUTPUT_DIR: "/outputs/hardnet68_cnet512_voc0712"
+OUTPUT_DIR: "outputs/hardnet68_cnet512_voc0712"

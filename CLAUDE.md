@@ -3,8 +3,8 @@
 ## Project
 Unified multitask perception system for autonomous driving: object detection + semantic segmentation + monocular depth estimation with a shared backbone. Built by Ratnajit (Engineering Manager at TomTom, 6yr DL experience).
 
-## Current Status (2026-07-03)
-Phases 1–2 complete (config schema unified, SSD removed, wiki published). Segmentation-heads execution in progress on branch `feature/segmentation-heads` (NOT pushed): **Wave 0 done** (`27a0fc5` — paper-faithful C2–C5 backbone pyramid at strides 4/8/16/32 for all 6 backbones, device-agnostic losses, detection wiring) and **Wave 1 done** (`a2b8251` — real DeepLabV3+/SegFormer/ESPNetV2 heads, one file per head; SegFormer configs added in `0867c42`). **Wave 2 done** (`da5030b` — `scripts/smoke_test.py`, 143/143 matrix PASS on CPU at 384/512 + vovnet39@768 slice; full 768/1024 sweep deferred to GPU). **Next: Wave 3** — pytest suite (unit at 128px + integration; reuse smoke-test target builders), then Wave 4 (QA). See `.claude/memory/project_segmentation_heads_plan.md` and Obsidian plan doc for the tracker.
+## Current Status (2026-07-27)
+Phases 1–2 complete (config schema unified, SSD removed, wiki published). Segmentation-heads Waves 0–2 **MERGED TO MAIN** (PR #1, merge commit `ebd9114`, 2026-07-27; feature branch deleted): paper-faithful C2–C5 backbone pyramid at strides 4/8/16/32 for all 6 backbones, device-agnostic losses, detection wiring, real DeepLabV3+/SegFormer/ESPNetV2 heads (one file per head), `scripts/smoke_test.py` with 143/143 matrix PASS on CPU at 384/512 + vovnet39@768 slice (full 768/1024 sweep deferred to GPU). Naming-convention fixes on branch `fix/configs` (solver/scheduler registry defaults, case-insensitive lookups, YAML casing + OUTPUT_DIRs). **Next: Wave 3** — pytest suite (unit at 128px + integration; reuse smoke-test target builders), then Wave 4 (QA). See `.claude/memory/project_segmentation_heads_plan.md` and Obsidian plan doc for the tracker.
 
 ## Config Schema (UNIFIED — NEW)
 The codebase uses a single, consistent config schema:
@@ -13,9 +13,10 @@ The codebase uses a single, consistent config schema:
 - `MODEL.HEADS.DETECTION.NUM_CLASSES = 10` — per-head num classes
 - `MODEL.HEADS.SEGMENTATION.NAME = "SegFormer"` — segmentation head
 - `DATALOADER.*` — no underscore
-- `SOLVER.OPTIMIZER = "AdamW"` — not SOLVER.NAME
+- `SOLVER.OPTIMIZER = "SGD_optimizer"` — not SOLVER.NAME; registry keys: SGD_optimizer, ADAM_optimizer
 - `SOLVER.BASE_LR = 1e-3` — not SOLVER.LR
-- `SOLVER.LR_SCHEDULER = "CosineAnnealing"` — not SCHEDULER.TYPE
+- `SOLVER.LR_SCHEDULER = "WarmupMultiStepLR"` — not SCHEDULER.TYPE; registry keys: WarmupMultiStepLR, CosineLR, WarmupCosineLR, PolynomialLR
+- All NAME lookups (backbone, heads, sub-config merge, collator) are case-insensitive via `.lower()`; YAML convention is lowercase backbone names
 - Head-specific keys (CenterNet deconv, NanoDet strides/PAN) come from `head_configs.py` sub-configs and YAMLs via `new_allowed=True`
 
 ## Tech Stack
@@ -63,7 +64,7 @@ src/multitask_perception/
 1. HarDNet/VoVNet pretrained weight loading deferred (MobileNetV3 done; HarDNet official URLs known, state_dict kept compatible)
 2. engine/trainer.py + engine/inference.py broken: wrong model arity, import nonexistent `data.datasets`; trainer double-counts CenterNet loss; MODEL.LOSS_WEIGHTS never applied (Phase 2.6 candidate — smoke harness bypasses engine)
 3. Depth head not implemented (Phase 5)
-4. Cosmetic: legacy `"HarDNet68"` casing + copy-pasted OUTPUT_DIRs in some older DeepLab YAMLs
+4. ~~Cosmetic: legacy `"HarDNet68"` casing + copy-pasted OUTPUT_DIRs~~ FIXED on `fix/configs`: all YAMLs lowercase, every OUTPUT_DIR = `outputs/<config-name>`
 
 ## Claude Memory (Cross-Machine Sync)
 - **Location:** `.claude/memory/` — checked into git for cross-machine context

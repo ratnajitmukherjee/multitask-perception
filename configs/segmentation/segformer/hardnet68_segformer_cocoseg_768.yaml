@@ -32,4 +32,4 @@ SOLVER:
 TEST:
   BATCH_SIZE: 6
 
-OUTPUT_DIR: "/home/lensor/Downloads/hardnet68_segformer768_coco2017_seg"
+OUTPUT_DIR: "outputs/hardnet68_segformer_cocoseg_768"
