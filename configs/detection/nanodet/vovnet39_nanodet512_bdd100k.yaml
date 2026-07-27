@@ -1,0 +1,38 @@
+TASK:
+  ENABLED: ["detection"]
+MODEL:
+  DEVICE: "cuda"
+  HEADS:
+    DETECTION:
+      NAME: "NanoDet"
+      NUM_CLASSES: 10  # BDD100K det: pedestrian, rider, car, truck, bus, train, motorcycle, bicycle, traffic light, traffic sign
+  BACKBONE:
+    NAME: "vovnet39"
+    OUT_CHANNELS: (256, 512, 768, 1024)
+INPUT:
+  IMAGE_SIZE: 512
+  # 0-255 RGB ImageNet means; the pipeline subtracts means without scaling to [0,1]
+  PIXEL_MEAN: [123.675, 116.28, 103.53]
+DATASETS:
+  TRAIN: ["bdd100k_train"]
+  TEST: ["bdd100k_val"]
+  # Dataset root: leave empty to use ./datasets (or MTP_DATASETS_ROOT env var).
+  # Expected layout: <root>/bdd100k/images/100k/{train,val} +
+  # <root>/bdd100k/annotations/det_{train,val}_coco.json
+  PATH: ""
+DATALOADER:
+  BATCH_SIZE: 8  # fits GTX 1080 Ti (11 GB) at 512x512
+  NUM_WORKERS: 4
+  INCLUDE_BACKGROUND: False
+TEST:
+  BATCH_SIZE: 8
+SOLVER:
+  OPTIMIZER: "SGD_optimizer"
+  LR_SCHEDULER: "WarmupMultiStepLR"
+  BASE_LR: 1e-3
+  MAX_ITER: 120000
+  LR_STEPS: [80000, 100000]
+  WARMUP_ITERS: 500
+  WEIGHT_DECAY: 1e-4
+  GAMMA: 0.1
+OUTPUT_DIR: "outputs/vovnet39_nanodet512_bdd100k"

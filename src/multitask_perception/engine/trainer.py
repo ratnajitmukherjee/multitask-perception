@@ -1,4 +1,4 @@
-import collections
+import collections.abc
 import datetime
 import logging
 import os
@@ -12,11 +12,39 @@ from multitask_perception.utils.metric_logger import MetricLogger
 from multitask_perception.utils.energy_meter import EnergyMeter
 from contextlib import ExitStack
 
+# CenterNet's loss calculator returns its weighted total under "loss" plus the
+# individual components; summing everything would double-count. NanoDet and the
+# segmentation/depth heads return components only.
+_CENTERNET_TOTAL_KEY = "loss"
+_CENTERNET_COMPONENT_KEYS = frozenset({"hm_loss", "wh_loss", "off_loss"})
+_NON_DETECTION_KEYS = frozenset({"seg_loss", "depth_loss"})
+
+
+def aggregate_loss(cfg, loss_dict):
+    """Combine per-task losses into one scalar, applying MODEL.LOSS_WEIGHTS.
+
+    Detection = every key that is not seg/depth; if CenterNet's total key is
+    present its components are excluded to avoid double-counting.
+    """
+    det_keys = [k for k in loss_dict if k not in _NON_DETECTION_KEYS]
+    if _CENTERNET_TOTAL_KEY in loss_dict:
+        det_keys = [k for k in det_keys if k not in _CENTERNET_COMPONENT_KEYS]
+
+    total = 0.0
+    if det_keys:
+        total = cfg.MODEL.LOSS_WEIGHTS.DETECTION * sum(loss_dict[k] for k in det_keys)
+    if "seg_loss" in loss_dict:
+        total = total + cfg.MODEL.LOSS_WEIGHTS.SEGMENTATION * loss_dict["seg_loss"]
+    if "depth_loss" in loss_dict:
+        total = total + cfg.MODEL.LOSS_WEIGHTS.DEPTH * loss_dict["depth_loss"]
+    return total
+
+
 def write_metric(eval_result, prefix, summary_writer, global_step):
     for key in eval_result:
         value = eval_result[key]
         tag = '{}/{}'.format(prefix, key)
-        if isinstance(value, collections.Mapping):
+        if isinstance(value, collections.abc.Mapping):
             write_metric(value, tag, summary_writer, global_step)
         else:
             summary_writer.add_scalar(tag, value, global_step=global_step)
@@ -79,19 +107,16 @@ def do_train(cfg, model,
             arguments["iteration"] = iteration
 
             images = images.to(device)
+            # Container.to() moves tensor values and leaves non-tensor entries
+            # (NanoDet's per-image numpy boxes/labels, CenterNet's collated
+            # heatmap dict) untouched; those are moved inside the losses.
             targets = targets.to(device)
-            loss_dict = model(images, targets=targets)
-            if cfg.MODEL.HEADS.DETECTION.NAME.lower() == 'centernet':
-                loss = loss_dict['loss']
-                loss_dict_reduced = reduce_loss_dict(loss_dict)
-                losses_reduced = loss_dict_reduced['loss']
-                if "segmentation" in cfg.TASK.ENABLED:
-                    losses_reduced += loss_dict_reduced['seg_loss']
-            else:
-                loss = sum(loss for loss in loss_dict.values())
-                # reduce losses over all GPUs for logging purposes
-                loss_dict_reduced = reduce_loss_dict(loss_dict)
-                losses_reduced = sum(loss for loss in loss_dict_reduced.values())
+            # model.forward returns (outputs, losses, temporal_state)
+            _, loss_dict, _ = model(images, targets=targets)
+            loss = aggregate_loss(cfg, loss_dict)
+            # reduce losses over all GPUs for logging purposes
+            loss_dict_reduced = reduce_loss_dict(loss_dict)
+            losses_reduced = aggregate_loss(cfg, loss_dict_reduced)
             meters.update(total_loss=losses_reduced, **loss_dict_reduced)
 
             optimizer.zero_grad()
@@ -116,12 +141,13 @@ def do_train(cfg, model,
                         'mem: {mem}M',
                     ]).format(
                         iter=iteration,
-                        epo=iteration // (len(data_loader.dataset) // cfg.DATALOADER.BATCH_SIZE),
+                        epo=iteration // max(1, len(data_loader.dataset) // cfg.DATALOADER.BATCH_SIZE),
                         lr=optimizer.param_groups[0]['lr'],
                         ImShape=(images.data.size(2), images.data.size(3)),
                         meters=str(meters),
                         eta=eta_string,
-                        mem=round(torch.cuda.max_memory_allocated() / 1024.0 / 1024.0),
+                        mem=round(torch.cuda.max_memory_allocated() / 1024.0 / 1024.0)
+                        if torch.cuda.is_available() else 0,
                     )
                 )
                 if summary_writer:

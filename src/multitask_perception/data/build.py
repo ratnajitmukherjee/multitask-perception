@@ -31,11 +31,12 @@ class BatchCollator:
                 )
         # to check if there are more optimized ways of doing this.
         else:
-            seg_mask_list = list()
-            for list_target in list_targets:
-                seg_mask_list.append(list_target['seg_mask'])
-
-            targets = default_collate(seg_mask_list)
+            # Eval targets are only needed for segmentation metrics; detection
+            # evaluation reads ground truth from the annotation file instead.
+            if list_targets and isinstance(list_targets[0], dict) and 'seg_mask' in list_targets[0]:
+                targets = default_collate([t['seg_mask'] for t in list_targets])
+            else:
+                targets = None
         return images, targets, img_ids
 
 
