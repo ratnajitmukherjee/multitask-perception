@@ -8,4 +8,10 @@ __all__ = ["make_optimizer", "SGD_optimizer", "ADAM_optimizer", "CosineLR"]
 
 
 def make_optimizer(cfg, model, lr=None):
-    return registry.SOLVERS[cfg.SOLVER.OPTIMIZER](cfg, model, lr)
+    optimizer_name = cfg.SOLVER.OPTIMIZER
+    if optimizer_name not in registry.SOLVERS:
+        raise ValueError(
+            f"Unknown optimizer: {optimizer_name}. "
+            f"Available optimizers: {sorted(registry.SOLVERS.keys())}"
+        )
+    return registry.SOLVERS[optimizer_name](cfg, model, lr)

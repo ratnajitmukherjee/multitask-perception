@@ -33,4 +33,4 @@ SOLVER:
   BASE_LR: 1e-3
 TEST:
   BATCH_SIZE: 10
-OUTPUT_DIR: "/outputs/mobilenetv3_cnet512_voc0712"
+OUTPUT_DIR: "outputs/mobilenetv3_cnet512_voc0712"

@@ -32,4 +32,4 @@ SOLVER:
 TEST:
   BATCH_SIZE: 6
 
-OUTPUT_DIR: "/home/lensor/Downloads/vovnet39_segformer768_coco2017_seg"
+OUTPUT_DIR: "outputs/vovnet39_segformer_cocoseg_768"

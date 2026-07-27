@@ -168,8 +168,8 @@ def build_cfg(
     if det_head is not None:
         cfg.MODEL.HEADS.DETECTION.NAME = det_head
         cfg.MODEL.HEADS.DETECTION.NUM_CLASSES = det_classes
-        cfg.merge_from_other_cfg(sub_cfg_dict[det_head])
-        if det_head == "CenterNet":
+        cfg.merge_from_other_cfg(sub_cfg_dict[det_head.lower()])
+        if det_head.lower() == "centernet":
             cfg.merge_from_other_cfg(_centernet_extra_cfg(det_classes))
 
     if seg_head is not None:

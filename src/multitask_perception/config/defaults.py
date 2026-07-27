@@ -112,14 +112,14 @@ _C.DATALOADER.LOCAL_MASKS = False  # Use local mask files
 # Solver (Optimizer & Scheduler) Configuration
 # ---------------------------------------------------------------------------- #
 _C.SOLVER = CN()
-_C.SOLVER.OPTIMIZER = "AdamW"  # Options: SGD_optimizer, Adam_optimizer, AdamW
+_C.SOLVER.OPTIMIZER = "SGD_optimizer"  # Options: SGD_optimizer, ADAM_optimizer (registry keys)
 _C.SOLVER.BASE_LR = 1e-3
 _C.SOLVER.WEIGHT_DECAY = 1e-4
 _C.SOLVER.MOMENTUM = 0.9  # For SGD
 _C.SOLVER.BETAS = (0.9, 0.999)  # For Adam/AdamW
 
 # Learning Rate Scheduler
-_C.SOLVER.LR_SCHEDULER = "CosineAnnealing"  # Options: CosineAnnealing, MultiStep, Polynomial
+_C.SOLVER.LR_SCHEDULER = "WarmupMultiStepLR"  # Options: WarmupMultiStepLR, CosineLR, WarmupCosineLR, PolynomialLR (registry keys)
 _C.SOLVER.WARMUP_ITERS = 1000
 _C.SOLVER.WARMUP_FACTOR = 0.001
 _C.SOLVER.MAX_ITER = 100000

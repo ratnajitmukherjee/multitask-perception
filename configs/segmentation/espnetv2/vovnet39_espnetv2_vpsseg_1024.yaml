@@ -31,4 +31,4 @@ SOLVER:
   BASE_LR: 1e-3
 TEST:
   BATCH_SIZE: 8
-OUTPUT_DIR: "/home/lensor/Downloads/multitask_training/inference_test"
+OUTPUT_DIR: "outputs/vovnet39_espnetv2_vpsseg_1024"

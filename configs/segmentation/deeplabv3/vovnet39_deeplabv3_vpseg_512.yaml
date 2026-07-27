@@ -30,4 +30,4 @@ SOLVER:
   GAMMA: 0.1
   BASE_LR: 1e-3
 
-OUTPUT_DIR: "/home/lensor/Downloads/hardnet68_nanodet512_coco2017_seg"
+OUTPUT_DIR: "outputs/vovnet39_deeplabv3_vpseg_512"

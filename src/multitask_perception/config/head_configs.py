@@ -6,11 +6,15 @@ NanoDet needs PAN/REG_MAX/STRIDES; DeepLabV3 needs ASPP settings). These
 sub-configs use new_allowed=True so that YAML experiment files can add
 arbitrary keys without modifying defaults.
 
-- sub_cfg_dict maps DETECTION head names (MODEL.HEADS.DETECTION.NAME) to their
-  CfgNode; keys match the YAML values ("CenterNet", "NanoDet").
+- sub_cfg_dict maps LOWERCASE detection head names to their CfgNode.
+  Entry points look up sub_cfg_dict[det_name.lower()] and merge it before
+  merge_from_file.
 - seg_sub_cfg_dict maps LOWERCASE segmentation head names to their CfgNode.
   Entry points look up seg_sub_cfg_dict[seg_name.lower()] and merge it before
   merge_from_file, mirroring the detection flow.
+
+All name lookups in this codebase are case-insensitive: consumers must lower()
+the configured name before indexing either dict.
 """
 from yacs.config import CfgNode as CN
 
@@ -36,11 +40,11 @@ nanodet_cfg.MODEL.HEADS.DETECTION.LOSS.OCTAVE_BASE_SCALE = 5
 nanodet_cfg.MODEL.HEADS.DETECTION.LOSS.SCALES_PER_OCTAVE = 1
 
 
-# Mapping from detection head name to its sub-config.
-# Keys must match MODEL.HEADS.DETECTION.NAME values in YAML configs.
+# Mapping from LOWERCASE detection head name to its sub-config.
+# Look up with MODEL.HEADS.DETECTION.NAME.lower().
 sub_cfg_dict = {
-    "CenterNet": centernet_cfg,
-    "NanoDet": nanodet_cfg,
+    "centernet": centernet_cfg,
+    "nanodet": nanodet_cfg,
 }
 
 

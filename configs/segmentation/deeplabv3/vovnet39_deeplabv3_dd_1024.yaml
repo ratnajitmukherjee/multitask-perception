@@ -31,4 +31,4 @@ SOLVER:
   BASE_LR: 1e-3
 TEST:
   BATCH_SIZE: 6
-OUTPUT_DIR: "/home/lensor/Downloads/vovnet39_deeplabv3_dd_1024"
+OUTPUT_DIR: "outputs/vovnet39_deeplabv3_dd_1024"
