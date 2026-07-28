@@ -16,7 +16,7 @@ metadata:
 **Key documents:**
 - `PROJECT_OVERVIEW.md` — Comprehensive project overview (1190 lines), architecture, dataset strategy, timeline, tech decisions (current as of 2026-04-17; does NOT yet reflect seg-heads execution)
 - `Segmentation Heads Implementation Plan.md` — Approved plan + live wave tracker (Waves 0–1 done 2026-07-03)
-- `Session Log 2026-04-14.md` / `Session Log 2026-04-17.md` / `Session Log 2026-07-03.md` — per-session records
+- `Session Log 2026-04-14.md` / `2026-04-17.md` / `2026-07-03.md` / `2026-07-04.md` — per-session records
 - `Config Schema Migration Plan.md` — Migration plan (Option A applied 2026-04-14, commit `97fc8cf`). Historical.
 
 **Codebase path:** `/Users/ratnajit.mukherjee/Documents/codebase/multitask-perception/`
