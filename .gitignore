@@ -60,7 +60,7 @@ data/*
 *.pickle
 
 # Datasets
-datasets/
+/datasets/
 *.zip
 *.tar
 *.tar.gz

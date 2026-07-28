@@ -191,7 +191,9 @@ def main():
 
     num_gpus = torch.cuda.device_count()
     args.distributed = num_gpus > 1
-    args.num_gpus = num_gpus
+    # num_gpus scales LR and divides MAX_ITER/milestones; on CPU (0 GPUs) it
+    # must still be 1 or the LR becomes 0 and MAX_ITER divides by zero.
+    args.num_gpus = max(1, num_gpus)
     # remove torch.backends.cudnn.benchmark to avoid potential risk
 
     if args.distributed:
@@ -244,7 +246,8 @@ def main():
 
     if not args.skip_test:
         logger.info("Start evaluating...")
-        torch.cuda.empty_cache()  # speed up evaluating after training finished
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()  # speed up evaluating after training finished
         do_evaluation(
             cfg,
             model,

@@ -37,8 +37,8 @@ src/multitask_perception/
 │   │   └── depth/       # NOT IMPLEMENTED
 │   ├── losses/      # FocalLoss, SegmentationLoss
 │   └── layers/      # ESPNetV2 utils, SeparableConv, EfficientPyrPool
-├── engine/          # trainer.py, inference.py
-├── data/            # build.py, transforms, samplers
+├── engine/          # trainer.py, inference.py (WORKING — fixed arity, LOSS_WEIGHTS, COCO eval)
+├── data/            # build.py, transforms, samplers, datasets/ (COCODataset + catalog: bdd100k_train/val, coco_2017_*; root = DATASETS.PATH or MTP_DATASETS_ROOT or ./datasets)
 ├── solver/          # SGD, Adam, LR schedulers
 ├── structures/      # Container class (dict-like, NOT ONNX-compatible)
 └── utils/           # checkpoint, metrics, distributed, NMS, registry
@@ -62,7 +62,7 @@ src/multitask_perception/
 
 ## Known Issues
 1. HarDNet/VoVNet pretrained weight loading deferred (MobileNetV3 done; HarDNet official URLs known, state_dict kept compatible)
-2. engine/trainer.py + engine/inference.py broken: wrong model arity, import nonexistent `data.datasets`; trainer double-counts CenterNet loss; MODEL.LOSS_WEIGHTS never applied (Phase 2.6 candidate — smoke harness bypasses engine)
+2. ~~engine/trainer.py + engine/inference.py broken~~ FIXED on `fix/engine`: real `data/datasets/` package (COCODataset + catalog + pycocotools evaluation), trainer uses correct model arity + `aggregate_loss` (LOSS_WEIGHTS applied, no CenterNet double-count), inference task-aware and CPU-safe. Verified end-to-end: train.py on synthetic BDD100K-layout data (losses converge, checkpoint save/resume, mid-train + final COCO eval, test.py --eval_only). Note: test.py FLOPs counter (non-eval_only path) not re-verified with the 3-tuple model return.
 3. Depth head not implemented (Phase 5)
 4. ~~Cosmetic: legacy `"HarDNet68"` casing + copy-pasted OUTPUT_DIRs~~ FIXED on `fix/configs`: all YAMLs lowercase, every OUTPUT_DIR = `outputs/<config-name>`
 
